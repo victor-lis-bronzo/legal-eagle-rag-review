@@ -1,5 +1,38 @@
 # 🦅 Legal Eagle RAG: Minha Jornada no GCP
 
+## Summary in English
+
+**What it does.** Legal Eagle answers questions about legal documents. When a document is uploaded, it is split into chunks, turned into embeddings and stored. For each question, the app searches for the most similar chunks and gives them to the language model as context, so the answer comes from the documents and not only from the model's general knowledge (RAG, Retrieval-Augmented Generation).
+
+**Where it comes from.** I built it in a Google Developer Groups workshop, and this repository is my report of the experience, not a tutorial. **Victor Pugliese** taught the workshop at GDG Americana & Caraguá. I then continued the project with the changes and improvements proposed by **Pedro Lara**. The links to the original material are in [REFERENCES.md](REFERENCES.md). The application code is not in this repository.
+
+**Google Cloud services**
+
+| Service | Role |
+| --- | --- |
+| Cloud Storage | Stores the original documents |
+| Eventarc | Starts the processing when a file is uploaded |
+| Cloud Run | Runs the web app and the document loader, only when needed |
+| Firestore | Stores the embeddings and does the vector search |
+| Vertex AI (Gemini), with LangChain | Writes the answer from the context found |
+| Artifact Registry | Stores the Docker images |
+
+**Main lessons**
+
+- An event-driven pipeline costs little when idle: the loader sleeps until Eventarc reports a new file. This was the part that taught me the most.
+- Firestore, which I already knew from Firebase, also works as a vector database, but it needs a composite index with the size of the embedding.
+- When the upload script failed with an invalid URL, the cause was a wrong bucket name in an environment variable. Listing the buckets and exporting the name again solved it.
+- Before the cloud, the loader can be tested on the local machine with `functions-framework` and a simulated upload event sent with `curl`.
+- `uv` installs Python dependencies much faster than `pip`, both in development and in the Docker image.
+
+![The finished web application](webapp.png)
+
+The full report below is in Portuguese.
+
+---
+
+## Sobre este repositório
+
 Esse repositório não tem a proposta de ser um tutorial complexo ou extremamente técnico. É, na verdade, um relato do meu primeiro contato "mais intenso" com o Google Cloud Platform (GCP).
 
 O Legal Eagle é uma aplicação RAG (Retrieval-Augmented Generation) focada em documentos legais, desenvolvida durante um workshop do GDG (Google Developer Groups). Tive meu primeiro contato com o projeto no GDG Americana & Caraguá no workshop do Victor Pugliese, e depois continuei o projeto com as adaptações e melhorias propostas pelo Pedro Lara.
